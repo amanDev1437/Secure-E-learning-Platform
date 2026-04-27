@@ -1,0 +1,132 @@
+:root {
+  --bg: #f3efe7;
+  --paper: #fffaf3;
+  --ink: #1d2a33;
+  --accent: #0d6e6e;
+  --accent-soft: #d8efe8;
+  --gold: #efb94f;
+  --line: rgba(29, 42, 51, 0.08);
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(239, 185, 79, 0.18), transparent 30%),
+    linear-gradient(180deg, #f8f4ed, #eee6d8 50%, #f7f2e9);
+  color: var(--ink);
+}
+
+.app-nav {
+  background: linear-gradient(120deg, #17303b, #235662);
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+
+.auth-card,
+.panel-card,
+.metric-card,
+.course-card,
+.hero-panel,
+.activity-panel,
+.exam-header {
+  background: rgba(255, 250, 243, 0.92);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+}
+
+.auth-card {
+  width: min(460px, 100%);
+  padding: 2rem;
+}
+
+.hero-panel,
+.activity-panel,
+.panel-card,
+.exam-header {
+  padding: 1.5rem;
+}
+
+.metric-card,
+.course-card {
+  padding: 1.25rem;
+  height: 100%;
+}
+
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.metric-card strong {
+  font-size: 2rem;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0;
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.course-card h4,
+.hero-panel h2 {
+  font-weight: 700;
+}
+
+.exam-strip {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  background: white;
+  border: 1px solid var(--line);
+}
+
+.exam-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+
+.timer-pill {
+  min-width: 110px;
+  text-align: center;
+  padding: 0.8rem 1rem;
+  border-radius: 999px;
+  background: #17303b;
+  color: white;
+  font-weight: 700;
+}
+
+.answer-option {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+}
+
+@media (max-width: 768px) {
+  .exam-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
