@@ -9,4 +9,7 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> 
 
     @EntityGraph(attributePaths = "user")
     List<ActivityLog> findTop20ByOrderByCreatedAtDesc();
+
+    @EntityGraph(attributePaths = "user")
+    List<ActivityLog> findAllByOrderByCreatedAtDesc();
 }

@@ -10,6 +10,17 @@ public record ExamResultResponse(
     boolean passed,
     int correctAnswers,
     int totalQuestions,
-    LocalDateTime submittedAt
+    LocalDateTime submittedAt,
+    java.util.List<AnswerFeedback> feedback
 ) {
+    public record AnswerFeedback(
+        Long questionId,
+        String questionText,
+        String selectedOption,
+        String selectedAnswer,
+        String correctOption,
+        String correctAnswer,
+        boolean correct,
+        int marks
+    ) {}
 }

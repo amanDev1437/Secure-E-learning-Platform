@@ -6,7 +6,7 @@ public record StudentAnalyticsResponse(
     String studentName,
     long examsTaken,
     double averageScore,
-    long coursesPublished,
+    long enrolledCourses,
     List<ExamResultResponse> results
 ) {
 }

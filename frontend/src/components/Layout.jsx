@@ -1,6 +1,14 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
+function roleLabel(user) {
+  return user?.roles?.[0]?.replace("ROLE_", "").toLowerCase().replace(/^\w/, (char) => char.toUpperCase()) || "Student";
+}
+
+function initials(name = "") {
+  return name.trim().charAt(0).toUpperCase() || "R";
+}
+
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -10,29 +18,48 @@ export default function Layout({ children }) {
     navigate("/login");
   };
 
-  const isStudent = user?.roles?.includes("ROLE_STUDENT");
-
   return (
     <div className="app-shell">
-      <nav className="navbar navbar-expand-lg navbar-dark app-nav">
-        <div className="container">
-          <Link to="/" className="navbar-brand fw-semibold">
-            SecureLearn
+      <header className="app-nav">
+        <div className="nav-inner">
+          <Link to="/" className="brand-mark" aria-label="Secure E-Learning home">
+            <span className="brand-icon">[]</span>
+            <span className="brand-text">Secure E-Learning</span>
           </Link>
-          <button className="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#mainNav">
-            <span className="navbar-toggler-icon" />
-          </button>
-          <div className="collapse navbar-collapse" id="mainNav">
-            <div className="navbar-nav ms-auto gap-lg-2">
-              <NavLink to="/" className="nav-link">Dashboard</NavLink>
-              <NavLink to="/courses" className="nav-link">Courses</NavLink>
-              {isStudent && <NavLink to="/reports" className="nav-link">Reports</NavLink>}
-              <button className="btn btn-sm btn-outline-light ms-lg-3" onClick={handleLogout}>Logout</button>
+
+          <nav className="nav-links" aria-label="Primary navigation">
+            <NavLink to="/" className="nav-link-clean">
+              <span className="grid-icon" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+                <span />
+              </span>
+              Dashboard
+            </NavLink>
+            <NavLink to="/courses" className="nav-link-clean">
+              Courses
+            </NavLink>
+            {user?.roles?.includes("ROLE_STUDENT") && (
+              <NavLink to="/reports" className="nav-link-clean">
+                History
+              </NavLink>
+            )}
+          </nav>
+
+          <div className="user-menu">
+            <div className="user-copy">
+              <strong>{user?.fullName || "Rahul Kumar"}</strong>
+              <span>{roleLabel(user)}</span>
             </div>
+            <div className="avatar" aria-hidden="true">{initials(user?.fullName)}</div>
+            <button className="logout-button" type="button" onClick={handleLogout} aria-label="Logout" title="Logout">
+              -&gt;
+            </button>
           </div>
         </div>
-      </nav>
-      <main className="container py-4">{children}</main>
+      </header>
+      <main className="app-main">{children}</main>
     </div>
   );
 }

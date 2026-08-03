@@ -167,7 +167,32 @@ public class ExamService {
             result.isPassed(),
             result.getCorrectAnswers(),
             result.getTotalQuestions(),
-            result.getSubmittedAt()
+            result.getSubmittedAt(),
+            examAnswerRepository.findByResult(result).stream()
+                .map(answer -> {
+                    Question question = answer.getQuestion();
+                    return new ExamResultResponse.AnswerFeedback(
+                        question.getId(),
+                        question.getQuestionText(),
+                        answer.getSelectedOption(),
+                        optionText(question, answer.getSelectedOption()),
+                        question.getCorrectOption(),
+                        optionText(question, question.getCorrectOption()),
+                        answer.isCorrect(),
+                        question.getMarks()
+                    );
+                })
+                .toList()
         );
+    }
+
+    private String optionText(Question question, String option) {
+        return switch (option == null ? "" : option.toUpperCase()) {
+            case "A" -> question.getOptionA();
+            case "B" -> question.getOptionB();
+            case "C" -> question.getOptionC();
+            case "D" -> question.getOptionD();
+            default -> "Not answered";
+        };
     }
 }

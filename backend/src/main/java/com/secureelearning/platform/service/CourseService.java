@@ -4,11 +4,13 @@ import com.secureelearning.platform.dto.CourseRequest;
 import com.secureelearning.platform.dto.CourseResponse;
 import com.secureelearning.platform.entity.Course;
 import com.secureelearning.platform.entity.CourseMaterial;
+import com.secureelearning.platform.entity.Enrollment;
 import com.secureelearning.platform.entity.Exam;
 import com.secureelearning.platform.entity.User;
 import com.secureelearning.platform.enums.MaterialType;
 import com.secureelearning.platform.repository.CourseMaterialRepository;
 import com.secureelearning.platform.repository.CourseRepository;
+import com.secureelearning.platform.repository.EnrollmentRepository;
 import com.secureelearning.platform.repository.ExamRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -28,6 +30,7 @@ public class CourseService {
     private final CourseRepository courseRepository;
     private final CourseMaterialRepository courseMaterialRepository;
     private final ExamRepository examRepository;
+    private final EnrollmentRepository enrollmentRepository;
     private final ActivityLogService activityLogService;
 
     @Value("${app.uploads-dir}")
@@ -37,11 +40,13 @@ public class CourseService {
         CourseRepository courseRepository,
         CourseMaterialRepository courseMaterialRepository,
         ExamRepository examRepository,
+        EnrollmentRepository enrollmentRepository,
         ActivityLogService activityLogService
     ) {
         this.courseRepository = courseRepository;
         this.courseMaterialRepository = courseMaterialRepository;
         this.examRepository = examRepository;
+        this.enrollmentRepository = enrollmentRepository;
         this.activityLogService = activityLogService;
     }
 
@@ -55,15 +60,52 @@ public class CourseService {
         course.setInstructor(instructor);
         Course saved = courseRepository.save(course);
         activityLogService.log(instructor, "COURSE_CREATE", "Created course " + saved.getTitle(), httpRequest.getRemoteAddr());
-        return toResponse(saved);
+        return toResponse(saved, instructor);
     }
 
     public List<CourseResponse> listCourses() {
-        return courseRepository.findAll().stream().map(this::toResponse).toList();
+        return listCoursesFor(null);
+    }
+
+    public List<CourseResponse> listCoursesFor(User viewer) {
+        return courseRepository.findAll().stream().map(course -> toResponse(course, viewer)).toList();
     }
 
     public CourseResponse getCourse(Long id) {
-        return toResponse(courseRepository.findById(id).orElseThrow());
+        return getCourseFor(id, null);
+    }
+
+    public CourseResponse getCourseFor(Long id, User viewer) {
+        return toResponse(courseRepository.findById(id).orElseThrow(), viewer);
+    }
+
+    public List<CourseResponse> enrolledCourses(User student) {
+        return enrollmentRepository.findByStudentOrderByCreatedAtDesc(student).stream()
+            .map(enrollment -> toResponse(enrollment.getCourse(), student))
+            .toList();
+    }
+
+    @Transactional
+    public CourseResponse enroll(Long courseId, User student, HttpServletRequest httpRequest) {
+        Course course = courseRepository.findById(courseId).orElseThrow();
+        if (!enrollmentRepository.existsByStudentAndCourse(student, course)) {
+            Enrollment enrollment = new Enrollment();
+            enrollment.setStudent(student);
+            enrollment.setCourse(course);
+            enrollmentRepository.save(enrollment);
+            activityLogService.log(student, "COURSE_ENROLL", "Enrolled in " + course.getTitle(), httpRequest.getRemoteAddr());
+        }
+        return toResponse(course, student);
+    }
+
+    @Transactional
+    public CourseResponse unenroll(Long courseId, User student, HttpServletRequest httpRequest) {
+        Course course = courseRepository.findById(courseId).orElseThrow();
+        enrollmentRepository.findByStudentAndCourse(student, course).ifPresent(enrollment -> {
+            enrollmentRepository.delete(enrollment);
+            activityLogService.log(student, "COURSE_UNENROLL", "Unenrolled from " + course.getTitle(), httpRequest.getRemoteAddr());
+        });
+        return toResponse(course, student);
     }
 
     @Transactional
@@ -90,14 +132,14 @@ public class CourseService {
         material.setOriginalFileName(file.getOriginalFilename());
         courseMaterialRepository.save(material);
         activityLogService.log(actor, "MATERIAL_UPLOAD", "Uploaded material to " + course.getTitle(), httpRequest.getRemoteAddr());
-        return toResponse(course);
+        return toResponse(course, actor);
     }
 
     public Path resolveMaterialPath(String fileName) {
         return Path.of(uploadsDir).resolve(fileName);
     }
 
-    private CourseResponse toResponse(Course course) {
+    private CourseResponse toResponse(Course course, User viewer) {
         List<CourseResponse.MaterialResponse> materials = courseMaterialRepository.findByCourse(course).stream()
             .map(material -> new CourseResponse.MaterialResponse(
                 material.getId(),
@@ -112,6 +154,8 @@ public class CourseService {
             .map(exam -> new CourseResponse.ExamSummary(exam.getId(), exam.getTitle(), exam.getDurationMinutes(), exam.getTotalMarks()))
             .toList();
 
+        boolean enrolled = viewer != null && enrollmentRepository.existsByStudentAndCourse(viewer, course);
+
         return new CourseResponse(
             course.getId(),
             course.getTitle(),
@@ -121,6 +165,8 @@ public class CourseService {
             course.isPublished(),
             materials,
             exams,
+            enrollmentRepository.countByCourse(course),
+            enrolled,
             course.getCreatedAt()
         );
     }

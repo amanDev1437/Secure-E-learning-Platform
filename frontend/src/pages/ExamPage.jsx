@@ -3,6 +3,10 @@ import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
 import { useAuth } from "../context/AuthContext";
 
+function optionText(question, selectedOption) {
+  return selectedOption ? question[`option${selectedOption}`] : "Not answered";
+}
+
 export default function ExamPage() {
   const { examId } = useParams();
   const navigate = useNavigate();
@@ -11,6 +15,7 @@ export default function ExamPage() {
   const [answers, setAnswers] = useState({});
   const [timeLeft, setTimeLeft] = useState(0);
   const [result, setResult] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     apiFetch(`/exams/${examId}`).then((payload) => {
@@ -44,6 +49,10 @@ export default function ExamPage() {
   }, [timeLeft]);
 
   const submitExam = async () => {
+    if (submitting || result) {
+      return;
+    }
+    setSubmitting(true);
     const payload = {
       examId: Number(examId),
       answers: Object.entries(answers).map(([questionId, selectedOption]) => ({
@@ -51,11 +60,15 @@ export default function ExamPage() {
         selectedOption
       }))
     };
-    const response = await apiFetch("/exams/submit", {
-      method: "POST",
-      body: JSON.stringify(payload)
-    });
-    setResult(response);
+    try {
+      const response = await apiFetch("/exams/submit", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      setResult(response);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   useEffect(() => {
@@ -65,7 +78,7 @@ export default function ExamPage() {
   }, [timeLeft, exam, result, user]);
 
   if (!exam) {
-    return <div>Loading exam...</div>;
+    return <div className="panel-card">Loading exam...</div>;
   }
 
   if (!user?.roles?.includes("ROLE_STUDENT")) {
@@ -78,31 +91,61 @@ export default function ExamPage() {
   }
 
   if (result) {
+    const feedbackItems = result.feedback?.length
+      ? result.feedback
+      : exam.questions.map((question) => ({
+          questionId: question.id,
+          questionText: question.questionText,
+          selectedAnswer: optionText(question, answers[question.id]),
+          correctAnswer: "Available in instructor review",
+          correct: false,
+          marks: question.marks
+        }));
     return (
-      <div className="panel-card">
-        <h3>Exam submitted</h3>
-        <p>Score: {result.score}</p>
-        <p>Percentage: {result.percentage}%</p>
-        <p>Status: {result.passed ? "Passed" : "Needs improvement"}</p>
-        <button className="btn btn-primary" onClick={() => navigate("/reports")}>Go to reports</button>
+      <div className="feedback-shell">
+        <h2>Question Feedback</h2>
+        <div className="feedback-list">
+          {feedbackItems.map((feedback, index) => {
+            return (
+              <article className={`feedback-item ${feedback.correct ? "correct" : ""}`} key={feedback.questionId}>
+                <span className="feedback-icon">{feedback.correct ? "v" : "x"}</span>
+                <div>
+                  <h3>Question {index + 1}</h3>
+                  <p>Your answer: <strong>{feedback.selectedAnswer}</strong></p>
+                  {!feedback.correct && <p>Correct answer: {feedback.correctAnswer}</p>}
+                </div>
+                <div className="feedback-points">{feedback.correct ? feedback.marks : 0} / {feedback.marks}pts</div>
+              </article>
+            );
+          })}
+        </div>
+        <div className="d-flex justify-content-between align-items-center gap-3 mt-4">
+          <strong>Score: {Math.round(result.percentage)}%</strong>
+          <button className="btn btn-primary" onClick={() => navigate("/reports")}>View History</button>
+        </div>
       </div>
     );
   }
 
+  const answeredCount = Object.keys(answers).length;
+
   return (
-    <div className="d-grid gap-4">
+    <div className="exam-page">
       <section className="exam-header">
         <div>
-          <h2>{exam.title}</h2>
-          <p className="mb-0 text-secondary">Timed, randomized assessment with automatic evaluation.</p>
+          <h1>{exam.title}</h1>
+          <p className="mb-0 small text-secondary">Answer all questions below</p>
         </div>
-        <div className="timer-pill">{timeText}</div>
+        <div className="timer-pill"><span aria-hidden="true">o</span>{timeText}</div>
       </section>
 
       {exam.questions.map((question, index) => (
-        <section key={question.id} className="panel-card">
-          <h5>{index + 1}. {question.questionText}</h5>
-          <div className="d-grid gap-2 mt-3">
+        <section key={question.id} className="panel-card question-card">
+          <div className="question-topline">
+            <span>{index + 1}. {question.questionText}</span>
+            <span className="points-pill">{question.marks}pts</span>
+          </div>
+          <div className="answer-list">
             {["A", "B", "C", "D"].map((optionKey) => (
               <label className="answer-option" key={optionKey}>
                 <input
@@ -118,7 +161,12 @@ export default function ExamPage() {
         </section>
       ))}
 
-      <button className="btn btn-success btn-lg" onClick={submitExam}>Submit exam</button>
+      <div className="exam-bottom-bar">
+        <span className="small text-secondary">{answeredCount} of {exam.questions.length} answered</span>
+        <button className="btn btn-primary px-5" disabled={submitting} onClick={submitExam}>
+          {submitting ? "Submitting..." : "Submit Assessment"}
+        </button>
+      </div>
     </div>
   );
 }

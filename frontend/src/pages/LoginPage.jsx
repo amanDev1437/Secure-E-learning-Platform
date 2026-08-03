@@ -26,19 +26,45 @@ export default function LoginPage() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card shadow-lg">
-        <h1 className="mb-3">Secure E-Learning</h1>
-        <p className="text-secondary">Role-aware courses, exams, and student analytics in one place.</p>
-        {error && <div className="alert alert-danger">{error}</div>}
-        <form onSubmit={handleSubmit} className="d-grid gap-3">
-          <input className="form-control" placeholder="Username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
-          <input className="form-control" type="password" placeholder="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-          <button className="btn btn-primary">Login</button>
-        </form>
-        <p className="mt-3 mb-0">
-          New user? <Link to="/register">Create account</Link>
-        </p>
-      </div>
+      <section className="auth-hero">
+        <div className="auth-hero-content">
+          <div className="auth-brand-icon">[]</div>
+          <h1>Secure E-Learning Course and Assessment Platform</h1>
+          <p>Join thousands of students and instructors in a secure, intuitive, and powerful learning environment.</p>
+        </div>
+      </section>
+
+      <section className="auth-form-wrap">
+        <div className="auth-card">
+          <h2>Welcome back</h2>
+          <p className="mb-4">Enter your credentials to access your dashboard</p>
+          {error && <div className="alert alert-danger py-2">{error}</div>}
+          <form onSubmit={handleSubmit} className="d-grid gap-3">
+            <label className="d-grid gap-1">
+              <span className="small fw-bold">Email</span>
+              <input
+                className="form-control"
+                placeholder="john@example.com"
+                value={form.username}
+                onChange={(e) => setForm({ ...form, username: e.target.value })}
+              />
+            </label>
+            <label className="d-grid gap-1">
+              <span className="small fw-bold">Password</span>
+              <input
+                className="form-control"
+                type="password"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
+            </label>
+            <button className="btn btn-primary mt-1">Sign In</button>
+          </form>
+          <p className="mt-4 mb-0 text-center small">
+            Don't have an account? <Link className="fw-bold" to="/register">Sign up</Link>
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,13 +42,44 @@ public class CourseController {
     }
 
     @GetMapping("/courses")
-    public ResponseEntity<List<CourseResponse>> listCourses() {
-        return ResponseEntity.ok(courseService.listCourses());
+    public ResponseEntity<List<CourseResponse>> listCourses(Principal principal) {
+        User user = authService.getCurrentUser(principal.getName());
+        return ResponseEntity.ok(courseService.listCoursesFor(user));
+    }
+
+    @GetMapping("/courses/enrolled")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ResponseEntity<List<CourseResponse>> enrolledCourses(Principal principal) {
+        User user = authService.getCurrentUser(principal.getName());
+        return ResponseEntity.ok(courseService.enrolledCourses(user));
     }
 
     @GetMapping("/courses/{id}")
-    public ResponseEntity<CourseResponse> getCourse(@PathVariable Long id) {
-        return ResponseEntity.ok(courseService.getCourse(id));
+    public ResponseEntity<CourseResponse> getCourse(@PathVariable Long id, Principal principal) {
+        User user = authService.getCurrentUser(principal.getName());
+        return ResponseEntity.ok(courseService.getCourseFor(id, user));
+    }
+
+    @PostMapping("/courses/{id}/enroll")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ResponseEntity<CourseResponse> enrollCourse(
+        @PathVariable Long id,
+        Principal principal,
+        HttpServletRequest httpRequest
+    ) {
+        User user = authService.getCurrentUser(principal.getName());
+        return ResponseEntity.ok(courseService.enroll(id, user, httpRequest));
+    }
+
+    @DeleteMapping("/courses/{id}/enroll")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ResponseEntity<CourseResponse> unenrollCourse(
+        @PathVariable Long id,
+        Principal principal,
+        HttpServletRequest httpRequest
+    ) {
+        User user = authService.getCurrentUser(principal.getName());
+        return ResponseEntity.ok(courseService.unenroll(id, user, httpRequest));
     }
 
     @PostMapping("/courses")

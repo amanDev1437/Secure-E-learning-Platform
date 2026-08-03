@@ -27,4 +27,8 @@ public class ActivityLogService {
     public List<ActivityLog> recentActivity() {
         return activityLogRepository.findTop20ByOrderByCreatedAtDesc();
     }
+
+    public List<ActivityLog> allActivity() {
+        return activityLogRepository.findAllByOrderByCreatedAtDesc();
+    }
 }

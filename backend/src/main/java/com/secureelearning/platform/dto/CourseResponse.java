@@ -12,6 +12,8 @@ public record CourseResponse(
     boolean published,
     List<MaterialResponse> materials,
     List<ExamSummary> exams,
+    long enrolledStudents,
+    boolean enrolled,
     LocalDateTime createdAt
 ) {
     public record MaterialResponse(Long id, String title, String type, String filePath, String originalFileName) {}

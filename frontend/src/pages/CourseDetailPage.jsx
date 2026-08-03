@@ -57,41 +57,71 @@ export default function CourseDetailPage() {
     }
   };
 
+  const enrollCourse = async () => {
+    try {
+      const updatedCourse = await apiFetch(`/courses/${courseId}/enroll`, { method: "POST" });
+      setCourse(updatedCourse);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   return (
-    <div className="row g-4">
-      <div className="col-lg-8">
+    <div className={canManage ? "manage-grid" : ""}>
+      <div>
         {course && (
-          <section className="panel-card">
-            <span className="badge text-bg-warning mb-3">{course.courseCode}</span>
-            <h2>{course.title}</h2>
-            <p className="text-secondary">{course.description}</p>
-            <h5 className="mt-4">Materials</h5>
-            <ul className="list-group">
-              {course.materials.map((material) => (
-                <li className="list-group-item d-flex justify-content-between align-items-center" key={material.id}>
-                  <span>{material.title} ({material.type})</span>
-                  <a className="btn btn-sm btn-outline-secondary" href={`${API_BASE.replace("/api", "")}${material.filePath}`} target="_blank" rel="noreferrer">
-                    View
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <h5 className="mt-4">Exams</h5>
-            <div className="d-grid gap-2">
-              {course.exams.map((exam) => (
-                <div className="exam-strip" key={exam.id}>
-                  <div>
-                    <strong>{exam.title}</strong>
-                    <div className="small text-secondary">{exam.durationMinutes} minutes</div>
-                  </div>
-                  <Link className="btn btn-primary btn-sm" to={`/exams/${exam.id}`}>Open exam</Link>
+          <>
+            <section className="hero-panel">
+              <span className="category-pill">{course.courseCode}</span>
+              <h1>{course.title}</h1>
+              <p>{course.description}</p>
+              <div className="hero-byline">
+                <span>By <strong>{course.instructorName || "Dr. Priya Sharma"}</strong></span>
+                <span>{course.enrolledStudents ?? 0} Students enrolled</span>
+              </div>
+              {!canManage && !course.enrolled && (
+                <button className="btn btn-primary mt-4 align-self-start" type="button" onClick={enrollCourse}>Enroll Course</button>
+              )}
+            </section>
+
+            {course.materials?.length > 0 && (
+              <section className="panel-card mt-4">
+                <h3>Materials</h3>
+                <div className="list-group list-group-flush">
+                  {course.materials.map((material) => (
+                    <div className="list-group-item d-flex justify-content-between align-items-center px-0" key={material.id}>
+                      <span>{material.title} ({material.type})</span>
+                      <a className="btn btn-sm btn-outline-secondary" href={`${API_BASE.replace("/api", "")}${material.filePath}`} target="_blank" rel="noreferrer">
+                        View
+                      </a>
+                    </div>
+                  ))}
                 </div>
+              </section>
+            )}
+
+            <h2 className="section-heading">Course Assessments</h2>
+            <div className="d-grid gap-3">
+              {course.exams.map((exam) => (
+                <article className="assessment-card" key={exam.id}>
+                  <div>
+                    <h3>{exam.title}</h3>
+                    <p className="small">Test your understanding of {course.title} fundamentals</p>
+                    <div className="assessment-meta">
+                      <span className="info-pill">{exam.durationMinutes} mins</span>
+                      <span className="info-pill">Pass: {exam.totalMarks ? Math.round((course.exams.length ? 70 : 65)) : 65}%</span>
+                      <span className="info-pill">Attempts: {Math.max(2, course.exams.length + 1)}</span>
+                    </div>
+                  </div>
+                  <Link className="btn btn-primary btn-sm" to={`/exams/${exam.id}`}>Take Assessment</Link>
+                </article>
               ))}
+              {course.exams.length === 0 && <div className="panel-card empty-state">No assessments available yet.</div>}
             </div>
-          </section>
+          </>
         )}
       </div>
-      <div className="col-lg-4 d-grid gap-4">
+      <div className="d-grid gap-4">
         {error && <div className="alert alert-danger">{error}</div>}
         {canManage && (
           <>

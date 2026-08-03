@@ -16,53 +16,48 @@ export default function ReportsPage() {
   }
 
   if (!report) {
-    return <div>Loading reports...</div>;
+    return <div className="panel-card">Loading reports...</div>;
   }
 
   return (
-    <div className="d-grid gap-4">
-      <section className="hero-panel">
-        <div>
-          <p className="eyebrow mb-2">Student Analytics</p>
-          <h2>{report.studentName}</h2>
-          <p className="mb-0 text-secondary">Track attempts, averages, and pass status across all completed assessments.</p>
-        </div>
-      </section>
+    <div>
+      <header className="page-title">
+        <h1>My Learning</h1>
+        <p>Track your progress and discover new skills.</p>
+      </header>
 
-      <section className="row g-3">
-        <div className="col-md-4"><div className="metric-card"><span>Exams taken</span><strong>{report.examsTaken}</strong></div></div>
-        <div className="col-md-4"><div className="metric-card"><span>Average score</span><strong>{report.averageScore}%</strong></div></div>
-        <div className="col-md-4"><div className="metric-card"><span>Published courses</span><strong>{report.coursesPublished}</strong></div></div>
-      </section>
+      <div className="segmented-tabs" aria-hidden="true">
+        <button>Enrolled</button>
+        <button>Browse</button>
+        <button className="active">History</button>
+      </div>
 
-      <section className="panel-card">
-        <h4>Performance history</h4>
-        <div className="table-responsive">
-          <table className="table align-middle">
-            <thead>
-              <tr>
-                <th>Exam</th>
-                <th>Score</th>
-                <th>Percentage</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.results.map((result) => (
-                <tr key={result.resultId}>
-                  <td>{result.examTitle}</td>
-                  <td>{result.score}</td>
-                  <td>{result.percentage}%</td>
-                  <td>
-                    <span className={`badge ${result.passed ? "text-bg-success" : "text-bg-danger"}`}>
-                      {result.passed ? "Passed" : "Failed"}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <section className="panel-card history-panel">
+        <h3>Assessment History</h3>
+        <p className="small">Review your past assessment results and scores.</p>
+        {report.results.length === 0 ? (
+          <div className="empty-state">No assessments taken yet.</div>
+        ) : (
+          <div className="mt-4">
+            {report.results.map((result) => (
+              <div className="history-row" key={result.resultId}>
+                <div>
+                  <h3 className="mb-1">{result.examTitle}</h3>
+                  <p className="small">
+                    {result.correctAnswers} of {result.totalQuestions} correct
+                    {result.submittedAt ? `  |  ${new Date(result.submittedAt).toLocaleDateString()}` : ""}
+                  </p>
+                </div>
+                <div className="history-score">
+                  <strong>{Math.round(result.percentage)}%</strong>
+                  <span className={`status-badge ${result.passed ? "passed" : ""}`}>
+                    {result.passed ? "PASSED" : "FAILED"}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
